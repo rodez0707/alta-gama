@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import type { ResolvedScrollytellingStage } from '../../domain/scrollytelling';
 import { useUnifiedScrollTrack } from '../hooks/useUnifiedScrollTrack';
 
@@ -24,13 +24,20 @@ export function UnifiedScrollytellingSection({ stages }: UnifiedScrollytellingSe
   const isRightAligned = activeStage.textAlign === 'right';
   const HeadingTag = activeStage.stepNumber === 1 ? 'h1' : 'h2';
 
+  const stageCount = Math.max(stages.length, 1);
+
   return (
     <section
       id="scrollytelling-track"
       ref={containerRef}
       aria-label="Recorrido arquitectónico De los Cimientos al Legado"
-      className="relative w-full bg-bg-primary"
-      style={{ minHeight: `${Math.max(stages.length, 1) * 260}vh` }}
+      className="relative min-h-[var(--mobile-track-h)] w-full bg-bg-primary md:min-h-[var(--desktop-track-h)]"
+      style={
+        {
+          '--mobile-track-h': `${stageCount * 420}vh`,
+          '--desktop-track-h': `${stageCount * 260}vh`,
+        } as CSSProperties
+      }
     >
       <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-end overflow-hidden">
         {/* Stacked Full-Bleed Video Layers (Identical Framing) */}

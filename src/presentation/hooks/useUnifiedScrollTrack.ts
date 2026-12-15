@@ -9,17 +9,18 @@ interface UnifiedScrollTrackState {
 }
 
 const DESKTOP_LERP_FACTOR = 0.08;
-const MOBILE_LERP_FACTOR = 0.042;
+const MOBILE_LERP_FACTOR = 0.025;
 const DESKTOP_TIME_EPSILON = 0.016;
 const MOBILE_TIME_EPSILON = 0.042;
+const MOBILE_MAX_STEP_PER_FRAME = 0.0045;
 const SETTLE_EPSILON = 0.0005;
 const VISIBLE_OPACITY_THRESHOLD = 0.005;
 
 /**
  * Drives N layered `<video>` elements inside a single sticky viewport using
  * damped scroll interpolation and pure timeline math from `application/`.
- * Uses softer damping and 24fps-aligned seek throttling on touch/mobile devices
- * while preserving desktop responsiveness.
+ * Applies stronger damping and a per-frame velocity cap on touch/mobile devices
+ * to tame high-momentum touch flicks while preserving desktop responsiveness.
  */
 export function useUnifiedScrollTrack(
   containerRef: RefObject<HTMLElement | null>,
@@ -65,6 +66,7 @@ export function useUnifiedScrollTrack(
 
     const lerpFactor = isMobileView ? MOBILE_LERP_FACTOR : DESKTOP_LERP_FACTOR;
     const timeEpsilon = isMobileView ? MOBILE_TIME_EPSILON : DESKTOP_TIME_EPSILON;
+    const maxStep = isMobileView ? MOBILE_MAX_STEP_PER_FRAME : Number.POSITIVE_INFINITY;
 
     let frameId = 0;
     let targetProgress = 0;
@@ -115,7 +117,9 @@ export function useUnifiedScrollTrack(
       const diff = targetProgress - currentProgress;
 
       if (Math.abs(diff) > SETTLE_EPSILON) {
-        currentProgress += diff * lerpFactor;
+        const rawStep = diff * lerpFactor;
+        const clampedStep = Math.sign(rawStep) * Math.min(Math.abs(rawStep), maxStep);
+        currentProgress += clampedStep;
         frameId = window.requestAnimationFrame(tick);
       } else {
         currentProgress = targetProgress;
