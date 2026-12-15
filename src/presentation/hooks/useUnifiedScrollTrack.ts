@@ -8,13 +8,18 @@ interface UnifiedScrollTrackState {
   registerVideo: (index: number) => (element: HTMLVideoElement | null) => void;
 }
 
-const LERP_FACTOR = 0.08;
+const DESKTOP_LERP_FACTOR = 0.08;
+const MOBILE_LERP_FACTOR = 0.042;
+const DESKTOP_TIME_EPSILON = 0.016;
+const MOBILE_TIME_EPSILON = 0.042;
 const SETTLE_EPSILON = 0.0005;
-const TIME_EPSILON = 0.016;
+const VISIBLE_OPACITY_THRESHOLD = 0.005;
 
 /**
  * Drives N layered `<video>` elements inside a single sticky viewport using
  * damped scroll interpolation and pure timeline math from `application/`.
+ * Uses softer damping and 24fps-aligned seek throttling on touch/mobile devices
+ * while preserving desktop responsiveness.
  */
 export function useUnifiedScrollTrack(
   containerRef: RefObject<HTMLElement | null>,
@@ -22,6 +27,7 @@ export function useUnifiedScrollTrack(
 ): UnifiedScrollTrackState {
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
   const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [isNarrativeVisible, setIsNarrativeVisible] = useState(false);
 
@@ -36,16 +42,29 @@ export function useUnifiedScrollTrack(
   );
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncPreference = () => setReducedMotion(mediaQuery.matches);
-    syncPreference();
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileQuery = window.matchMedia('(max-width: 767px), (pointer: coarse)');
 
-    mediaQuery.addEventListener('change', syncPreference);
-    return () => mediaQuery.removeEventListener('change', syncPreference);
+    const syncPreferences = () => {
+      setReducedMotion(motionQuery.matches);
+      setIsMobileView(mobileQuery.matches);
+    };
+
+    syncPreferences();
+    motionQuery.addEventListener('change', syncPreferences);
+    mobileQuery.addEventListener('change', syncPreferences);
+
+    return () => {
+      motionQuery.removeEventListener('change', syncPreferences);
+      mobileQuery.removeEventListener('change', syncPreferences);
+    };
   }, []);
 
   useEffect(() => {
     if (reducedMotion || stageCount <= 0) return;
+
+    const lerpFactor = isMobileView ? MOBILE_LERP_FACTOR : DESKTOP_LERP_FACTOR;
+    const timeEpsilon = isMobileView ? MOBILE_TIME_EPSILON : DESKTOP_TIME_EPSILON;
 
     let frameId = 0;
     let targetProgress = 0;
@@ -79,9 +98,12 @@ export function useUnifiedScrollTrack(
 
         video.style.opacity = String(frame.opacity);
 
+        // Only seek videos that are currently visible or crossfading to avoid decoder stalls
+        if (frame.opacity <= VISIBLE_OPACITY_THRESHOLD) return;
+
         if (!video.seeking && Number.isFinite(video.duration) && video.duration > 0) {
           const nextTime = frame.localProgress * video.duration;
-          if (Math.abs(video.currentTime - nextTime) >= TIME_EPSILON) {
+          if (Math.abs(video.currentTime - nextTime) >= timeEpsilon) {
             video.currentTime = nextTime;
           }
         }
@@ -93,7 +115,7 @@ export function useUnifiedScrollTrack(
       const diff = targetProgress - currentProgress;
 
       if (Math.abs(diff) > SETTLE_EPSILON) {
-        currentProgress += diff * LERP_FACTOR;
+        currentProgress += diff * lerpFactor;
         frameId = window.requestAnimationFrame(tick);
       } else {
         currentProgress = targetProgress;
@@ -121,7 +143,7 @@ export function useUnifiedScrollTrack(
       window.removeEventListener('scroll', startLoop);
       window.removeEventListener('resize', startLoop);
     };
-  }, [containerRef, stageCount, reducedMotion]);
+  }, [containerRef, stageCount, reducedMotion, isMobileView]);
 
   return {
     activeStageIndex,
