@@ -1,0 +1,56 @@
+/* Fixed semantic color tokens — Light & Dark modes (no ad-hoc colors allowed) */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-primary: #FAF9F6;
+  --bg-secondary: #FFFFFF;
+  --bg-elevated: #F1EFEA;
+  --text-primary: #002366;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --border-subtle: #E2DDD2;
+  --border-strong: #002366;
+  --accent-primary: #002366;
+  --accent-hover: #B8860B;
+  --accent-contrast: #FAF9F6;
+  --status-success: #15803D;
+  --status-warning: #B45309;
+  --status-error: #B91C1C;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-primary: #0E0E10;
+  --bg-secondary: #17171A;
+  --bg-elevated: #212125;
+  --text-primary: #F5F5F7;
+  --text-secondary: #B8B8BE;
+  --text-muted: #808087;
+  --border-subtle: #2A2A2F;
+  --border-strong: #D4AF37;
+  --accent-primary: #D4AF37;
+  --accent-hover: #F0B90B;
+  --accent-contrast: #0E0E10;
+  --status-success: #22C55E;
+  --status-warning: #F59E0B;
+  --status-error: #EF4444;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}

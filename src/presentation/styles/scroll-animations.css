@@ -1,0 +1,63 @@
+/* Lightweight CSS Scroll-Driven Animations with cross-browser fallback & reduced-motion support */
+
+@keyframes scroll-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scroll-scale-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Native CSS Scroll-Driven Animations */
+@supports (animation-timeline: view()) {
+  .scroll-reveal {
+    animation: scroll-fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 28%;
+  }
+
+  .scroll-progress-bar {
+    transform-origin: left center;
+    animation: scroll-scale-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Fallback for browsers without CSS animation-timeline support */
+@supports not (animation-timeline: view()) {
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+  }
+
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-progress-bar {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
