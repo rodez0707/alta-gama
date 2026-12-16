@@ -1,19 +1,28 @@
 import { type CSSProperties, useRef } from 'react';
 import type { ResolvedScrollytellingStage } from '../../domain/scrollytelling';
-import { useUnifiedScrollTrack } from '../hooks/useUnifiedScrollTrack';
+import { useCanvasScrollTrack } from '../hooks/useCanvasScrollTrack';
 
 interface UnifiedScrollytellingSectionProps {
   stages: readonly ResolvedScrollytellingStage[];
 }
 
 /**
- * Unified continuous scrollytelling viewport: layers all stage videos inside
- * one fixed sticky frame with seamless crossfade transitions and progressive narrative.
+ * Unified 60/120fps Canvas scrollytelling viewport: renders progressive WebP
+ * sequences inside one stable sticky frame (`100svh` mobile / `100dvh` desktop)
+ * with cinema cross-dissolves, sub-frame optical blending, and stage narrative.
  */
 export function UnifiedScrollytellingSection({ stages }: UnifiedScrollytellingSectionProps) {
   const containerRef = useRef<HTMLElement | null>(null);
-  const { activeStageIndex, isNarrativeVisible, reducedMotion, registerVideo } =
-    useUnifiedScrollTrack(containerRef, stages.length);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const {
+    activeStageIndex,
+    isNarrativeVisible,
+    reducedMotion,
+    initialLoadRatio,
+    isInitialReady,
+  } = useCanvasScrollTrack(containerRef, viewportRef, canvasRef, stages);
 
   const activeItem = stages[activeStageIndex];
   if (!activeItem) return null;
@@ -23,7 +32,6 @@ export function UnifiedScrollytellingSection({ stages }: UnifiedScrollytellingSe
   const useBlur = activeStage.blurOnReveal !== false;
   const isRightAligned = activeStage.textAlign === 'right';
   const HeadingTag = activeStage.stepNumber === 1 ? 'h1' : 'h2';
-
   const stageCount = Math.max(stages.length, 1);
 
   return (
@@ -34,28 +42,35 @@ export function UnifiedScrollytellingSection({ stages }: UnifiedScrollytellingSe
       className="relative min-h-[var(--mobile-track-h)] w-full bg-bg-primary md:min-h-[var(--desktop-track-h)]"
       style={
         {
-          '--mobile-track-h': `${stageCount * 420}vh`,
+          '--mobile-track-h': `${stageCount * 300}svh`,
           '--desktop-track-h': `${stageCount * 260}vh`,
         } as CSSProperties
       }
     >
-      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-end overflow-hidden">
-        {/* Stacked Full-Bleed Video Layers (Identical Framing) */}
-        {stages.map(({ stage, videoSrc }, index) => (
-          <video
-            key={stage.id}
-            ref={registerVideo(index)}
-            src={videoSrc}
-            muted
-            playsInline
-            preload="auto"
-            aria-label={stage.mediaAlt}
-            style={{
-              opacity: reducedMotion ? (index === activeStageIndex ? 1 : 0) : index === 0 ? 1 : 0,
-            }}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-[opacity]"
+      <div
+        ref={viewportRef}
+        className="sticky top-0 flex h-[100svh] w-full flex-col justify-end overflow-hidden md:h-[100dvh]"
+      >
+        {/* High-Refresh-Rate WebP Sequence Canvas */}
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={activeStage.mediaAlt}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+
+        {/* Ultra-Minimalist Initial Skeleton Hairline Loader */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 h-0.5 overflow-hidden bg-transparent transition-opacity duration-500 ${
+            isInitialReady ? 'opacity-0' : 'opacity-80'
+          }`}
+        >
+          <div
+            className="h-full origin-left bg-accent-primary transition-transform duration-150 ease-out"
+            style={{ transform: `scaleX(${initialLoadRatio})` }}
           />
-        ))}
+        </div>
 
         {/* End-of-Stage Contrast & Optional Blur Layer */}
         <div

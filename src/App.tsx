@@ -9,9 +9,9 @@ import { useScrollObserver } from './presentation/hooks/useScrollObserver';
 import { useTheme } from './presentation/hooks/useTheme';
 import { LegacyClosingSection, UnifiedScrollytellingSection } from './presentation/sections';
 
-/** Root application shell — Complete 4-stage scrollytelling and institutional closing. */
+/** Root application shell — Complete 4-stage Canvas scrollytelling and institutional closing. */
 export function App() {
-  useTheme();
+  const { theme, toggleTheme } = useTheme();
   useScrollObserver();
   const { language, selectLanguage } = useLanguage();
 
@@ -27,7 +27,7 @@ export function App() {
         <UnifiedScrollytellingSection stages={stages} />
         <LegacyClosingSection />
       </main>
-      <SiteFooter />
+      <SiteFooter theme={theme} onToggleTheme={toggleTheme} />
     </div>
   );
 }

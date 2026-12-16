@@ -7,7 +7,7 @@ import type {
 
 /**
  * Coordinates scrollytelling stage definitions with their resolved media assets
- * through an injected StageMediaResolver port.
+ * and WebP frame sequence descriptors through an injected StageMediaResolver port.
  */
 export class ScrollytellingService {
   private readonly stages: readonly ScrollytellingStage[];
@@ -21,7 +21,10 @@ export class ScrollytellingService {
   getActiveStages(): readonly ResolvedScrollytellingStage[] {
     return this.stages.flatMap((stage) => {
       const videoSrc = this.mediaResolver.resolveVideo(stage.id);
-      return videoSrc ? [{ stage, videoSrc }] : [];
+      if (!videoSrc) return [];
+
+      const sequence = this.mediaResolver.resolveSequence?.(stage.id, stage.frameCount);
+      return [{ stage, videoSrc, sequence }];
     });
   }
 
@@ -30,6 +33,9 @@ export class ScrollytellingService {
     if (!stage) return undefined;
 
     const videoSrc = this.mediaResolver.resolveVideo(stage.id);
-    return videoSrc ? { stage, videoSrc } : undefined;
+    if (!videoSrc) return undefined;
+
+    const sequence = this.mediaResolver.resolveSequence?.(stage.id, stage.frameCount);
+    return { stage, videoSrc, sequence };
   }
 }
