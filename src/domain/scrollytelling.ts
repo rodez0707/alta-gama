@@ -48,12 +48,12 @@ export interface StageMediaResolver {
   resolveSequence?(stageId: StageId, frameCount: number): StageFrameSequence | undefined;
 }
 
-/** Stage 1: Subsuelo, Protección Legal y Estructura (5.0s @ 16fps = 80 frames). */
+/** Stage 1: Subsuelo, Protección Legal y Estructura (5.0s @ 24fps = 120 frames). */
 export const STAGE_ONE_FOUNDATION: ScrollytellingStage = {
   id: 'foundation',
   anchorId: 'etapa-1',
   stepNumber: 1,
-  frameCount: 80,
+  frameCount: 120,
   eyebrow: 'Etapa 01 · Subsuelo, Protección Legal y Estructura',
   title: 'De los Cimientos al Legado',
   subtitle: 'Ingeniería geotécnica, blindaje jurídico y cimentación de alta precisión.',
@@ -82,12 +82,12 @@ export const STAGE_ONE_FOUNDATION: ScrollytellingStage = {
   ],
 };
 
-/** Stage 2: Infraestructura, Financiamiento y Viabilidad (6.0s @ 16fps = 96 frames). */
+/** Stage 2: Infraestructura, Financiamiento y Viabilidad (6.0s @ 24fps = 144 frames). */
 export const STAGE_TWO_INFRASTRUCTURE: ScrollytellingStage = {
   id: 'structure',
   anchorId: 'etapa-2',
   stepNumber: 2,
-  frameCount: 96,
+  frameCount: 144,
   eyebrow: 'Etapa 02 · Infraestructura, Financiamiento y Viabilidad',
   title: 'Estructura y Viabilidad',
   subtitle:
@@ -121,12 +121,12 @@ export const STAGE_TWO_INFRASTRUCTURE: ScrollytellingStage = {
   ],
 };
 
-/** Stage 3: El Núcleo y la Envolvente — Soluciones Integrales (6.0s @ 16fps = 96 frames). */
+/** Stage 3: El Núcleo y la Envolvente — Soluciones Integrales (6.0s @ 24fps = 144 frames). */
 export const STAGE_THREE_FACADE: ScrollytellingStage = {
   id: 'facade',
   anchorId: 'etapa-3',
   stepNumber: 3,
-  frameCount: 96,
+  frameCount: 144,
   eyebrow: 'Etapa 03 · El Núcleo y la Envolvente',
   title: 'Soluciones Integrales',
   subtitle:
@@ -160,12 +160,12 @@ export const STAGE_THREE_FACADE: ScrollytellingStage = {
   ],
 };
 
-/** Stage 4: El Legado Consolidado — Bienvenida en el Distrito Financiero (7.0s @ 16fps = 112 frames). */
+/** Stage 4: El Legado Consolidado — Bienvenida en el Distrito Financiero (7.0s @ 24fps = 168 frames). */
 export const STAGE_FOUR_LEGACY: ScrollytellingStage = {
   id: 'legacy',
   anchorId: 'etapa-4',
   stepNumber: 4,
-  frameCount: 112,
+  frameCount: 168,
   eyebrow: 'Etapa 04 · El Legado Consolidado',
   title: 'Bienvenido a Alta Gama',
   subtitle:

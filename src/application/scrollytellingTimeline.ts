@@ -3,16 +3,12 @@ export interface StageFrameState {
   readonly localProgress: number;
   readonly opacity: number;
   readonly frameIndex: number;
-  readonly nextFrameIndex: number;
-  readonly subFrameAlpha: number;
 }
 
-/** Composite layer instruction for true cinema cross-dissolve on Canvas. */
+/** Composite layer instruction for true cinema cross-dissolve on Canvas (single pure frame per layer). */
 export interface CanvasLayerInstruction {
   readonly stageIndex: number;
   readonly frameIndex: number;
-  readonly nextFrameIndex: number;
-  readonly subFrameAlpha: number;
   readonly alpha: number;
 }
 
@@ -24,8 +20,8 @@ export interface TimelineSnapshot {
   readonly canvasLayers: readonly CanvasLayerInstruction[];
 }
 
-const MAX_CROSSFADE_HALF_WINDOW = 0.022;
-const SEGMENT_CROSSFADE_RATIO = 0.09;
+const MAX_CROSSFADE_HALF_WINDOW = 0.018;
+const SEGMENT_CROSSFADE_RATIO = 0.075;
 const STAGE_REVEAL_START = 0.72;
 
 function clamp01(value: number): number {
@@ -39,7 +35,8 @@ function smoothstep(t: number): number {
 
 /**
  * Pure timeline calculator mapping global scroll progress [0, 1] across N stages,
- * weighted proportionally by each stage's real frame count for uniform visual speed.
+ * weighted proportionally by each stage's real 24fps frame count and selecting
+ * discrete razor-sharp frames (`Math.round`) with zero sub-frame ghosting.
  */
 export function computeTimelineSnapshot(
   globalProgress: number,
@@ -63,7 +60,6 @@ export function computeTimelineSnapshot(
   const p = clamp01(globalProgress);
   const totalFrames = counts.reduce((sum, n) => sum + Math.max(n, 1), 0);
 
-  // Build weighted [start, end] ranges for each stage
   const ranges: { start: number; end: number; size: number; frameCount: number }[] = [];
   let cursor = 0;
   for (let i = 0; i < stageCount; i++) {
@@ -86,9 +82,7 @@ export function computeTimelineSnapshot(
   const stageFrames: StageFrameState[] = ranges.map((range, index) => {
     const localProgress = clamp01((p - range.start) / Math.max(range.size, 1e-6));
     const exactFrame = localProgress * Math.max(range.frameCount - 1, 0);
-    const frameIndex = Math.min(Math.floor(exactFrame), range.frameCount - 1);
-    const nextFrameIndex = Math.min(frameIndex + 1, range.frameCount - 1);
-    const subFrameAlpha = exactFrame - frameIndex;
+    const frameIndex = Math.min(Math.max(Math.round(exactFrame), 0), range.frameCount - 1);
 
     const halfWindow = Math.min(MAX_CROSSFADE_HALF_WINDOW, range.size * SEGMENT_CROSSFADE_RATIO);
     let opacity = p >= range.start && p <= range.end ? 1 : 0;
@@ -107,12 +101,9 @@ export function computeTimelineSnapshot(
       localProgress,
       opacity,
       frameIndex,
-      nextFrameIndex,
-      subFrameAlpha,
     };
   });
 
-  // Build true cinema cross-dissolve layers for Canvas (opaque base + smooth incoming overlay)
   const canvasLayers: CanvasLayerInstruction[] = [];
   const visibleIndices = stageFrames
     .map((f, idx) => ({ f, idx }))
@@ -123,8 +114,6 @@ export function computeTimelineSnapshot(
     canvasLayers.push({
       stageIndex: idx,
       frameIndex: f.frameIndex,
-      nextFrameIndex: f.nextFrameIndex,
-      subFrameAlpha: f.subFrameAlpha,
       alpha: 1,
     });
   } else if (visibleIndices.length >= 2) {
@@ -133,15 +122,11 @@ export function computeTimelineSnapshot(
     canvasLayers.push({
       stageIndex: base.idx,
       frameIndex: base.f.frameIndex,
-      nextFrameIndex: base.f.nextFrameIndex,
-      subFrameAlpha: base.f.subFrameAlpha,
       alpha: 1,
     });
     canvasLayers.push({
       stageIndex: overlay.idx,
       frameIndex: overlay.f.frameIndex,
-      nextFrameIndex: overlay.f.nextFrameIndex,
-      subFrameAlpha: overlay.f.subFrameAlpha,
       alpha: overlay.f.opacity,
     });
   }

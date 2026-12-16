@@ -17,8 +17,7 @@ interface CanvasScrollTrackState {
 const DESKTOP_LERP_FACTOR = 0.11;
 const MOBILE_LERP_FACTOR = 0.085;
 const SETTLE_EPSILON = 0.00025;
-const SUBFRAME_BLEND_THRESHOLD = 0.04;
-const MAX_DPR = 2;
+const MAX_DPR = 2.5;
 
 /** Draws an HTMLImageElement onto a 2D Canvas using centered `object-cover` cropping. */
 function drawImageCover(
@@ -42,8 +41,8 @@ function drawImageCover(
 
 /**
  * High-refresh-rate (60/120fps) Canvas scrollytelling controller:
- * pairs ProgressiveFrameLoader with weighted timeline math, true cinema cross-dissolves,
- * optical sub-frame blending, and stable mobile viewport measurement.
+ * renders pure discrete 24fps frames (zero sub-frame ghosting) at full Retina
+ * sharpness with progressive loading and stable mobile viewport height.
  */
 export function useCanvasScrollTrack(
   containerRef: RefObject<HTMLElement | null>,
@@ -123,7 +122,6 @@ export function useCanvasScrollTrack(
       if (!container) return 0;
 
       const rect = container.getBoundingClientRect();
-      // Use sticky viewport's stable CSS height (100svh) so mobile URL-bar collapse never causes jumps
       const viewportHeight = viewport?.clientHeight || window.innerHeight;
       const scrollableDistance = Math.max(container.offsetHeight - viewportHeight, 1);
       return Math.min(Math.max(-rect.top / scrollableDistance, 0), 1);
@@ -136,25 +134,11 @@ export function useCanvasScrollTrack(
       width: number,
       height: number,
     ) => {
-      const primary = loader.getFrame(layer.stageIndex, layer.frameIndex);
-      if (!primary) return;
+      const resolved = loader.getFrame(layer.stageIndex, layer.frameIndex);
+      if (!resolved) return;
 
       ctx.globalAlpha = layer.alpha;
-      drawImageCover(ctx, primary.image, width, height);
-
-      // Subtle sub-frame optical blend when both adjacent exact frames are ready
-      if (
-        !reducedMotion &&
-        primary.isExact &&
-        layer.nextFrameIndex !== layer.frameIndex &&
-        layer.subFrameAlpha >= SUBFRAME_BLEND_THRESHOLD
-      ) {
-        const next = loader.getFrame(layer.stageIndex, layer.nextFrameIndex);
-        if (next?.isExact) {
-          ctx.globalAlpha = layer.alpha * layer.subFrameAlpha;
-          drawImageCover(ctx, next.image, width, height);
-        }
-      }
+      drawImageCover(ctx, resolved.image, width, height);
     };
 
     let loaderRef: ProgressiveFrameLoader | null = null;
@@ -192,7 +176,7 @@ export function useCanvasScrollTrack(
           drawLayer(
             ctx,
             loaderRef,
-            { ...currentLayer, frameIndex: 0, nextFrameIndex: 0, subFrameAlpha: 0, alpha: 1 },
+            { stageIndex: currentLayer.stageIndex, frameIndex: 0, alpha: 1 },
             dims.width,
             dims.height,
           );
@@ -215,7 +199,6 @@ export function useCanvasScrollTrack(
         if (ready) setIsInitialReady(true);
       },
       onFrameAvailable: (stageIndex) => {
-        // Repaint immediately whenever a frame for the currently visible stage arrives
         if (Math.abs(stageIndex - activeStageRef.current) <= 1 && frameId === 0) {
           renderProgress(currentProgressRef.current);
         }
